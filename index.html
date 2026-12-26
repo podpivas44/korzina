@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="format-detection" content="telephone=no">
+<title>Корзина продуктов</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Корзина">
+<meta name="theme-color" content="#f3f5f1" media="(prefers-color-scheme:light)">
+<meta name="theme-color" content="#111612" media="(prefers-color-scheme:dark)">
+<style>
+:root{
+  color-scheme:light dark;
+  --bg:#f3f5f1; --card:#fff; --ink:#18211b; --mute:#5f6b62; --line:#dde3da;
+  --tag:#ffd83d; --tag-ink:#231d00; --go:#1c6b43; --go-ink:#fff; --warn:#b3261e;
+}
+@media (prefers-color-scheme:dark){:root{
+  --bg:#111612; --card:#1b221d; --ink:#edf2ec; --mute:#9eaba1; --line:#2d3730;
+  --tag:#f2c927; --tag-ink:#231d00; --go:#63c891; --go-ink:#07200f; --warn:#ff9c92;
+}}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{background:var(--bg);color:var(--ink);font:17px/1.35 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  -webkit-text-size-adjust:100%;-webkit-tap-highlight-color:transparent}
+button,input,textarea,select{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none;padding:0}
+:focus-visible{outline:3px solid var(--go);outline-offset:2px}
+[hidden]{display:none!important}
+.app{max-width:620px;height:100%;margin:0 auto;display:flex;flex-direction:column}
+header{padding:max(14px,env(safe-area-inset-top)) 16px 12px;position:relative;z-index:5}
+.top{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+h1{font-size:22px;line-height:1.2;margin:0;font-weight:750;letter-spacing:-.01em}
+.link{min-height:44px;padding:0 4px;color:var(--go);font-weight:600}
+.entry{display:flex;gap:8px;position:relative}
+.entry input{height:52px;border:1.5px solid var(--line);border-radius:12px;background:var(--card);padding:0 14px;min-width:0}
+.entry input:focus{outline:0;border-color:var(--go)}
+#name{flex:1}
+#price{width:92px;text-align:right}
+#add{width:52px;height:52px;flex:none;border-radius:12px;background:var(--go);color:var(--go-ink);font-size:28px;line-height:1}
+#hint{margin:6px 2px 0;color:var(--mute);font-size:14px;min-height:19px}
+#hint.bad{color:var(--warn)}
+#sug{position:absolute;left:0;right:0;top:58px;margin:0;padding:4px;list-style:none;background:var(--card);
+  border:1.5px solid var(--line);border-radius:14px;box-shadow:0 12px 30px rgba(0,0,0,.18);max-height:46vh;overflow:auto}
+#sug li{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:50px;padding:6px 10px;border-radius:10px;cursor:pointer}
+#sug li.on{background:var(--bg)}
+#sug span:first-child,.nm{overflow-wrap:anywhere}
+#sug b{font-weight:750}
+.tag{flex:none;background:var(--tag);color:var(--tag-ink);font-weight:700;padding:4px 10px;border-radius:5px;font-variant-numeric:tabular-nums;white-space:nowrap}
+main{flex:1;overflow:auto;padding:0 16px 16px}
+.list{list-style:none;margin:0;padding:0}
+.row{display:grid;grid-template-columns:44px 1fr auto;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:14px;margin-bottom:8px;padding:8px 12px 8px 2px}
+.chk{width:44px;height:44px;display:grid;place-items:center}
+.chk i{width:24px;height:24px;border:2px solid var(--mute);border-radius:7px;display:grid;place-items:center}
+.chk[aria-pressed=true] i{background:var(--go);border-color:var(--go)}
+.chk[aria-pressed=true] i:after{content:"";width:6px;height:12px;border:solid var(--go-ink);border-width:0 3px 3px 0;transform:translateY(-2px) rotate(45deg)}
+.nm{font-weight:600}
+.done .nm{text-decoration:line-through;color:var(--mute)}
+.sum{font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap;padding-left:10px}
+.ctl{grid-column:2/4;display:flex;align-items:center;gap:6px;margin-top:2px}
+.sq{width:44px;height:44px;border-radius:10px;background:var(--bg);font-size:21px;line-height:1;flex:none}
+.ctl input,.base input{height:44px;border:1.5px solid var(--line);border-radius:10px;background:transparent;text-align:center;font-variant-numeric:tabular-nums;min-width:0}
+.q{width:54px}.p{width:86px}
+.x{color:var(--mute)}
+.del{margin-left:auto;width:44px;height:44px;color:var(--mute);font-size:24px;line-height:1;flex:none}
+.empty{color:var(--mute);text-align:center;padding:48px 20px;max-width:360px;margin:0 auto}
+.empty b{display:block;color:var(--ink);font-size:19px;margin-bottom:6px}
+footer{background:var(--card);border-top:1px solid var(--line);padding:10px 16px max(12px,env(safe-area-inset-bottom))}
+.tot{display:flex;align-items:baseline;justify-content:space-between;gap:12px}
+#total{white-space:nowrap;font-size:30px;font-weight:800;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+#left{color:var(--mute);font-size:15px}
+.acts{display:flex;gap:20px}
+.base{display:grid;grid-template-columns:1fr 92px 44px;gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
+.panel h2{font-size:17px;margin:26px 0 6px}
+.panel p{margin:0 0 10px;color:var(--mute);font-size:15px}
+.panel select,.panel textarea{width:100%;background:var(--card);border:1.5px solid var(--line);border-radius:12px;padding:12px}
+.panel textarea{height:96px;resize:vertical;font-size:16px}
+.btn{min-height:46px;padding:0 18px;border-radius:12px;background:var(--go);color:var(--go-ink);font-weight:650;margin:8px 8px 0 0}
+.btn.alt{background:transparent;color:var(--go);box-shadow:inset 0 0 0 1.5px var(--go)}
+#toast{position:fixed;left:50%;bottom:128px;transform:translateX(-50%);background:#18211b;color:#fff;border-radius:12px;padding:6px 16px;min-height:44px;display:flex;align-items:center;gap:16px;z-index:9;width:max-content;max-width:calc(100% - 32px)}
+#toast button{color:#ffd83d;font-weight:700;min-height:44px}
+#nosave{background:var(--warn);color:var(--bg);padding:10px 16px;font-size:15px}
+</style>
+</head>
+<body>
+<noscript><p style="padding:16px">Это просмотр файла, программа тут не запускается. На айфоне её нужно открывать по ссылке в Safari, на компьютере откройте файл в браузере.</p></noscript>
+<div class="app">
+  <div id="nosave" role="alert" hidden>Здесь браузер не даёт сохранять данные: после закрытия список пропадёт. Открой страницу в обычном Safari или Chrome, не в режиме инкогнито и не внутри мессенджера.</div>
+  <header>
+    <div class="top"><h1 id="title">Корзина</h1><button class="link" id="nav">Мои цены</button></div>
+    <div id="entryBox">
+      <form class="entry" id="form" autocomplete="off">
+        <input id="name" placeholder="Продукт" aria-label="Название продукта" maxlength="80" enterkeyhint="next" autocapitalize="sentences"
+          role="combobox" aria-expanded="false" aria-controls="sug" aria-autocomplete="list">
+        <input id="price" placeholder="Цена" aria-label="Цена за штуку или килограмм" inputmode="decimal" maxlength="10" enterkeyhint="done">
+        <button id="add" type="submit" aria-label="Добавить в корзину">+</button>
+        <ul id="sug" role="listbox" hidden></ul>
+      </form>
+      <div id="hint" aria-live="polite"></div>
+    </div>
+  </header>
+  <main id="cart"></main>
+  <main id="base" class="panel" hidden></main>
+  <footer id="foot">
+    <div class="tot"><span id="left"></span><span id="total"></span></div>
+    <div class="acts"><button class="link" id="share">Отправить список</button><button class="link" id="clear">Очистить</button></div>
+  </footer>
+</div>
+<div id="toast" role="status" hidden></div>
+<script>
+(function(){
+'use strict';
+var KEY='korzina.v1', $=function(i){return document.getElementById(i)};
+var state={items:{},cart:[],cu:'€'}, canSave=true;
+// items: ключ -> {n:название, p:цена, c:сколько раз брали}; cart: [{k,q,d}]
+function norm(s){return s.toLowerCase().replace(/ё/g,'е').replace(/\s+/g,' ').trim()}
+function clean(s){s=String(s).replace(/\s+/g,' ').trim().slice(0,80);return s.charAt(0).toUpperCase()+s.slice(1)}
+function num(s,dec){var t=String(s).replace(/\s/g,'').replace(',','.');if(!/^(\d+\.?\d*|\.\d+)$/.test(t))return null;
+  var m=Math.pow(10,dec),v=Math.round(parseFloat(t)*m)/m;return v>0&&v<1e8?v:null}
+function has(k){return Object.prototype.hasOwnProperty.call(state.items,k)}
+function fix(o){ // принимает только корректные данные
+  var r={items:{},cart:[],cu:'€'};if(!o||typeof o!=='object')return r;
+  Object.keys(o.items||{}).forEach(function(x){var i=o.items[x];if(!i||typeof i.n!=='string')return;
+    var n=clean(i.n),p=num(i.p,2),k=norm(n);if(k&&k!=='__proto__'&&p)r.items[k]={n:n,p:p,c:Math.max(0,Math.floor(+i.c)||0)}});
+  (Array.isArray(o.cart)?o.cart:[]).forEach(function(c){if(!c||typeof c.k!=='string')return;
+    if(Object.prototype.hasOwnProperty.call(r.items,c.k))r.cart.push({k:c.k,q:num(c.q,3)||1,d:!!c.d})});
+  if(typeof o.cu==='string'&&CURS.indexOf(o.cu)>=0)r.cu=o.cu;return r}
+var CURS=['€','£','$','zł','₽','₴','₸','Br','сум','сом','лей','₾','֏','₼'];
+function load(){try{localStorage.setItem(KEY+'.t','1');localStorage.removeItem(KEY+'.t');
+    var s=localStorage.getItem(KEY);if(s)state=fix(JSON.parse(s))}
+  catch(e){if(!(e instanceof SyntaxError))canSave=false}
+  $('nosave').hidden=canSave}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(state))}catch(e){$('nosave').hidden=false}}
+function money(v){var r=Math.round(v*100)/100;return r.toLocaleString('ru-RU',{minimumFractionDigits:r%1?2:0,maximumFractionDigits:2})+' '+state.cu}
+function cost(i,c){return Math.round(Math.round(i.p*100)*Math.round(c.q*1000)/1000)/100}
+function plain(v){return String(v).replace('.',',')}
+function el(t,c,x){var e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e}
+function btn(c,x,label,fn){var b=el('button',c,x);b.type='button';if(label)b.setAttribute('aria-label',label);b.onclick=fn;return b}
+
+/* ---- подсказки ---- */
+var found=[],on=-1;
+function match(q){q=norm(q);if(!q)return[];
+  return Object.keys(state.items).map(function(k){var s=k.indexOf(q)===0?0:k.indexOf(' '+q)>=0?1:9;return{k:k,s:s,i:state.items[k]}})
+   .filter(function(m){return m.s<9})
+   .sort(function(a,b){return a.s-b.s||b.i.c-a.i.c||a.k.localeCompare(b.k,'ru')}).slice(0,30)}
+function drawSug(){var ul=$('sug');ul.textContent='';
+  found.forEach(function(m,j){var li=el('li',j===on?'on':'');li.id='s'+j;li.setAttribute('role','option');li.setAttribute('aria-selected',j===on);
+    var q=norm($('name').value).length,at=m.s?m.k.indexOf(' '+norm($('name').value))+1:0,s=el('span');
+    s.appendChild(document.createTextNode(m.i.n.slice(0,at)));s.appendChild(el('b','',m.i.n.slice(at,at+q)));s.appendChild(document.createTextNode(m.i.n.slice(at+q)));
+    li.appendChild(s);li.appendChild(el('span','tag',money(m.i.p)));
+    li.onmousedown=function(e){e.preventDefault()};li.onclick=function(){put(m.k)};ul.appendChild(li)});
+  ul.hidden=!found.length;$('name').setAttribute('aria-expanded',!!found.length);
+  if(on>=0){$('name').setAttribute('aria-activedescendant','s'+on);ul.children[on].scrollIntoView({block:'nearest'})}else $('name').removeAttribute('aria-activedescendant')}
+function closeSug(){found=[];on=-1;drawSug()}
+function hint(t,bad){$('hint').textContent=t||'';$('hint').className=bad?'bad':''}
+var auto=false;
+$('name').oninput=function(){hint('');found=match(this.value);on=-1;drawSug();
+  var k=norm(this.value);
+  if(has(k)){$('price').value=plain(state.items[k].p);auto=true}else if(auto){$('price').value='';auto=false}};
+$('price').oninput=function(){auto=false;hint('')};
+$('price').onfocus=function(){closeSug();this.select()};
+$('name').onfocus=function(){if(this.value){found=match(this.value);drawSug()}};
+$('name').onblur=function(){setTimeout(function(){if(document.activeElement!==$('name'))closeSug()},150)};
+$('name').onkeydown=function(e){
+  if(e.key==='Escape')return closeSug();
+  if((e.key==='ArrowDown'||e.key==='ArrowUp')&&found.length){e.preventDefault();var n=found.length;
+    on=e.key==='ArrowDown'?(on+1)%n:(on<=0?n:on)-1;drawSug()}
+  if(e.key==='Enter'&&on>=0){e.preventDefault();put(found[on].k)}};
+$('form').onsubmit=function(e){e.preventDefault();
+  var n=clean($('name').value),k=norm(n),raw=$('price').value.trim(),p=num(raw,2);
+  if(!k||k==='__proto__'){hint('Напиши название продукта',true);return $('name').focus()}
+  if(!p){if(!raw&&has(k))return put(k);
+    hint(raw?'Цена должна быть числом больше нуля, например 1,49':'Новый продукт. Впиши цену, в следующий раз она подставится сама',!!raw);return $('price').focus()}
+  if(has(k))state.items[k].p=p;else state.items[k]={n:n,p:p,c:0};
+  put(k)};
+function put(k){var c=null;state.cart.forEach(function(x){if(x.k===k)c=x});
+  if(c&&!c.d)c.q=Math.round((c.q+1)*1000)/1000;
+  else{if(c)state.cart.splice(state.cart.indexOf(c),1);state.cart.unshift({k:k,q:1,d:false})}
+  state.items[k].c++;save();
+  $('name').value='';$('price').value='';auto=false;closeSug();
+  hint(state.items[k].n+(c&&!c.d?': теперь '+plain(c.q):' в корзине'));draw();$('cart').scrollTop=0;$('name').focus()}
+
+/* ---- корзина ---- */
+function field(cls,val,label,fn){var i=el('input',cls);i.value=plain(val);i.inputMode='decimal';i.maxLength=10;i.setAttribute('aria-label',label);
+  i.onfocus=function(){i.select()};i.onkeydown=function(e){if(e.key==='Enter')i.blur()};
+  i.onchange=function(){fn(i)};return i}
+function draw(){var box=$('cart'),sum=0,left=0;box.textContent='';
+  if(!state.cart.length){var e=el('div','empty');e.appendChild(el('b','','Корзина пустая'));
+    e.appendChild(document.createTextNode(Object.keys(state.items).length?'Напиши первую букву, и продукт появится вместе с ценой.':'Впиши продукт и цену один раз. Потом хватит первой буквы, цена подставится сама.'));box.appendChild(e)}
+  var ul=el('ul','list');
+  state.cart.forEach(function(c){var it=state.items[c.k],s=cost(it,c);sum+=s;if(!c.d)left+=s;
+    var li=el('li','row'+(c.d?' done':''));
+    var ch=btn('chk','','Куплено: '+it.n,function(){c.d=!c.d;save();draw()});ch.setAttribute('aria-pressed',c.d);ch.appendChild(el('i'));
+    li.appendChild(ch);li.appendChild(el('span','nm',it.n));var so=el('span','sum',money(s));li.appendChild(so);
+    var r=el('div','ctl');
+    r.appendChild(btn('sq','−','Меньше: '+it.n,function(){if(c.q>1){c.q=Math.round((c.q-1)*1000)/1000;save();draw()}else drop(c)}));
+    r.appendChild(field('q',c.q,'Количество: '+it.n,function(i){var v=num(i.value,3);if(v)c.q=v;save();soon()}));
+    r.appendChild(btn('sq','+','Больше: '+it.n,function(){c.q=Math.round((c.q+1)*1000)/1000;save();draw()}));
+    r.appendChild(el('span','x','×'));
+    r.appendChild(field('p',it.p,'Цена: '+it.n,function(i){var v=num(i.value,2);if(v)it.p=v;save();soon()}));
+    r.appendChild(btn('del','×','Убрать: '+it.n,function(){drop(c)}));
+    li.appendChild(r);ul.appendChild(li)});
+  box.appendChild(ul);
+  $('total').textContent=money(sum);
+  var d=state.cart.filter(function(c){return c.d}).length;
+  $('left').textContent=d?'Осталось купить на '+money(left):'Итого';
+  $('share').parentNode.hidden=!state.cart.length}
+// перерисовка после того, как нажатие на соседнюю кнопку уже сработало
+function soon(){setTimeout(function(){if(!document.activeElement||!document.activeElement.closest('.row,.base'))$('base').hidden?draw():drawBase();else later=true},200)}
+var later=false;
+document.addEventListener('focusout',function(){if(later){later=false;soon()}});
+function undo(msg){var old=JSON.stringify(state);return function(){toast(msg,'Вернуть',function(){state=JSON.parse(old);save();draw();if(!$('base').hidden)drawBase()})}}
+function drop(c){var t=undo(state.items[c.k].n+' убрано');state.cart.splice(state.cart.indexOf(c),1);save();draw();t()}
+$('clear').onclick=function(){var t=undo('Корзина очищена, цены остались');state.cart=[];save();draw();t()};
+var tt;
+function toast(m,a,fn){var t=$('toast');t.textContent='';t.appendChild(el('span','',m));
+  if(a)t.appendChild(btn('',a,'',function(){t.hidden=true;fn()}));t.hidden=false;clearTimeout(tt);tt=setTimeout(function(){t.hidden=true},a?7000:3000)}
+
+/* ---- отправка ---- */
+function send(text,what){
+  if(window.AndroidApp&&AndroidApp.share)return AndroidApp.share(text);
+  if(navigator.share&&/Mobi|Android/i.test(navigator.userAgent))return navigator.share({text:text}).catch(function(e){if(e.name!=='AbortError')copy(text,what)});
+  copy(text,what)}
+function copy(text,what){var a=el('textarea');a.value=text;a.style.cssText='position:fixed;top:0;opacity:0';document.body.appendChild(a);a.select();
+  var ok=false;try{ok=document.execCommand('copy')}catch(e){}a.remove();toast(ok?what:'Не получилось скопировать')}
+$('share').onclick=function(){var s=0;var l=state.cart.map(function(c){var i=state.items[c.k],v=cost(i,c);s+=v;return(c.d?'✓ ':'• ')+i.n+(c.q!==1?' × '+plain(c.q):'')+' = '+money(v)});
+  send(l.join('\n')+'\n\nИтого: '+money(s),'Список скопирован, вставь его в чат')};
+
+/* ---- мои цены ---- */
+$('nav').onclick=function(){show($('base').hidden)};
+function show(b){$('base').hidden=!b;$('cart').hidden=b;$('foot').hidden=b;$('entryBox').hidden=b;
+  $('title').textContent=b?'Мои цены':'Корзина';$('nav').textContent=b?'Готово':'Мои цены';b?drawBase():draw()}
+window.goBack=function(){if($('base').hidden)return false;show(false);return true};
+function drawBase(){var b=$('base'),keys=Object.keys(state.items).sort(function(a,c){return a.localeCompare(c,'ru')});b.textContent='';
+  if(!keys.length)b.appendChild(el('p','','Пока пусто. Продукты попадают сюда сами, когда добавляешь их в корзину.'));
+  keys.forEach(function(k){var i=state.items[k],r=el('div','base');r.appendChild(el('span','nm',i.n));
+    r.appendChild(field('',i.p,'Цена: '+i.n,function(f){var v=num(f.value,2);if(v)i.p=v;save();soon()}));
+    r.appendChild(btn('del','×','Забыть: '+i.n,function(){var t=undo(i.n+' удалено');delete state.items[k];state.cart=state.cart.filter(function(c){return c.k!==k});save();drawBase();t()}));b.appendChild(r)});
+  b.appendChild(el('h2','','Валюта'));
+  var s=el('select');s.setAttribute('aria-label','Валюта');CURS.forEach(function(c){var o=el('option','',c);o.value=c;o.selected=c===state.cu;s.appendChild(o)});
+  s.onchange=function(){state.cu=s.value;save()};b.appendChild(s);
+  b.appendChild(el('h2','','Перенести цены'));
+  b.appendChild(el('p','','Отправь свои цены другу или на другое устройство. Там их нужно вставить в это поле.'));
+  var a=el('textarea');a.placeholder='Молоко = 1,49';a.setAttribute('aria-label','Цены для вставки');b.appendChild(a);
+  b.appendChild(btn('btn','Добавить из поля','',function(){var n=0;
+    a.value.split('\n').forEach(function(l){var j=l.lastIndexOf('=');if(j<1)return;var nm=clean(l.slice(0,j)),k=norm(nm),p=num(l.slice(j+1),2);
+      if(k&&k!=='__proto__'&&p){if(has(k))state.items[k].p=p;else state.items[k]={n:nm,p:p,c:0};n++}});
+    if(n){save();drawBase();toast('Добавлено или обновлено: '+n)}else toast('Нужны строки вида «Молоко = 1,49»')}));
+  if(keys.length)b.appendChild(btn('btn alt','Отправить мои цены','',function(){send(keys.map(function(k){return state.items[k].n+' = '+plain(state.items[k].p)}).join('\n'),'Цены скопированы')}))}
+
+load();draw();
+window.addEventListener('storage',function(e){if(e.key===KEY){load();draw();if(!$('base').hidden)drawBase()}});
+if(canSave&&navigator.storage&&navigator.storage.persist)try{navigator.storage.persist().catch(function(){})}catch(e){}
+})();
+</script>
+<script>if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(function(){})</script>
+</body>
+</html>

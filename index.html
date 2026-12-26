@@ -67,6 +67,10 @@ main{flex:1;overflow:auto;padding:0 16px 16px}
 .q{width:54px}.p{width:86px}
 .x{color:var(--mute)}
 .del{margin-left:auto;width:44px;height:44px;color:var(--mute);font-size:24px;line-height:1;flex:none}
+.cat,.panel .cat{font-size:15px;font-weight:700;color:var(--mute);margin:18px 2px 8px}
+.cat:first-child,.panel .cat:first-child{margin-top:4px}
+.nmc{min-width:0}
+.panel .mv{display:block;width:auto;max-width:100%;height:36px;padding:0;border:0;background:transparent;color:var(--go);font-size:16px}
 .empty{color:var(--mute);text-align:center;padding:48px 20px;max-width:360px;margin:0 auto}
 .empty b{display:block;color:var(--ink);font-size:19px;margin-bottom:6px}
 footer{background:var(--card);border-top:1px solid var(--line);padding:10px 16px max(12px,env(safe-area-inset-bottom))}
@@ -116,7 +120,7 @@ footer{background:var(--card);border-top:1px solid var(--line);padding:10px 16px
 'use strict';
 var KEY='korzina.v1', $=function(i){return document.getElementById(i)};
 var state={items:{},cart:[],cu:'€'}, canSave=true;
-// items: ключ -> {n:название, p:цена, c:сколько раз брали}; cart: [{k,q,d}]
+// items: ключ -> {n:название, p:цена, c:сколько раз брали, g:раздел, если выбран вручную}; cart: [{k,q,d}]
 function norm(s){return s.toLowerCase().replace(/ё/g,'е').replace(/\s+/g,' ').trim()}
 function clean(s){s=String(s).replace(/\s+/g,' ').trim().slice(0,80);return s.charAt(0).toUpperCase()+s.slice(1)}
 function num(s,dec){var t=String(s).replace(/\s/g,'').replace(',','.');if(!/^(\d+\.?\d*|\.\d+)$/.test(t))return null;
@@ -125,7 +129,7 @@ function has(k){return Object.prototype.hasOwnProperty.call(state.items,k)}
 function fix(o){ // принимает только корректные данные
   var r={items:{},cart:[],cu:'€'};if(!o||typeof o!=='object')return r;
   Object.keys(o.items||{}).forEach(function(x){var i=o.items[x];if(!i||typeof i.n!=='string')return;
-    var n=clean(i.n),p=num(i.p,2),k=norm(n);if(k&&k!=='__proto__'&&p)r.items[k]={n:n,p:p,c:Math.max(0,Math.floor(+i.c)||0)}});
+    var n=clean(i.n),p=num(i.p,2),k=norm(n);if(k&&k!=='__proto__'&&p){r.items[k]={n:n,p:p,c:Math.max(0,Math.floor(+i.c)||0)};if(isCat(i.g))r.items[k].g=i.g}});
   (Array.isArray(o.cart)?o.cart:[]).forEach(function(c){if(!c||typeof c.k!=='string')return;
     if(Object.prototype.hasOwnProperty.call(r.items,c.k))r.cart.push({k:c.k,q:num(c.q,3)||1,d:!!c.d})});
   if(typeof o.cu==='string'&&CURS.indexOf(o.cu)>=0)r.cu=o.cu;return r}
@@ -140,6 +144,37 @@ function cost(i,c){return Math.round(Math.round(i.p*100)*Math.round(c.q*1000)/10
 function plain(v){return String(v).replace('.',',')}
 function el(t,c,x){var e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e}
 function btn(c,x,label,fn){var b=el('button',c,x);b.type='button';if(label)b.setAttribute('aria-label',label);b.onclick=fn;return b}
+
+/* ---- разделы ---- */
+var CATS=[['fruit','Фрукты и ягоды'],['veg','Овощи и зелень'],['meat','Мясо и колбаса'],['fish','Рыба'],['dairy','Молочное и яйца'],['bread','Хлеб и выпечка'],['groc','Крупы, соусы, специи'],['sweet','Сладкое и снеки'],['drink','Напитки'],['froz','Заморозка'],['house','Для дома'],['other','Другое']];
+// «слово=» совпадает целиком, остальное по началу слова; «а+б» требует оба слова. Первое совпадение побеждает.
+var RULES=[
+['groc','масло+оливк масло+подсолн масло+растит масло+кокос оливковое+масло перец+черн перец+молот перец+горош peanut+butter olive+oil кураг= куркум'],
+['froz','ice+cream мороженое= морожен= картофель+фри картошка+фри'],
+['fruit','кураг чернослив изюм'],['veg','сельдере'],
+['house','туалетн зубн паста+зуб мыло= мыла= шампун порошок= гель= губк салфет полотен пакеты= пленка= фольга= подгузн памперс прокладк бритв дезодорант отбелив освежител батарейк лампочк свеч спичк перчат корм= бумага= средство= ватн toilet soap= shampoo detergent sponge tissue napkin bleach'],
+['froz','пельмен вареник заморож наггетс frozen nugget'],
+['drink','сок= соки= сока= вода= воды= минерал газиров лимонад кола= кока пепси фанта= спрайт= квас морс= компот чай чая= кофе капучино какао энергет пиво= пива= вино= вина= водка= виски= коньяк шампанск ром= джин= сидр= смузи water= juice cola= coke pepsi lemonade tea= coffee beer= wine= cider= vodka= whiskey= whisky= smoothie'],
+['sweet','шоколад= шоколада= шоколадка= шоколадки= шоколадны конфет печенье= печенья= печеньк торт= торты= торта= тортик пирожн пирог= пироги= батончик вафл зефир мармелад пастила= халва= лукум пряник чипс сухарик крекер попкорн орех орешк арахис миндал фундук фисташк кешью семечк жвачк леденц кекс маффин пончик варень джем= нутелл сгущ chocolate candy cookie biscuit cake= cheesecake crisps chips= popcorn cracker nuts= almond peanut cashew jam= nutella donut'],
+['groc','рис= риса= рисов+лапш греч круп овсян хлопья= мюсли манка= пшен перлов булгур кускус киноа макарон спагетти лапш вермишел паста= мука= муки= сахар соль= соли= уксус соус кетчуп майонез горчиц= горчица= специ приправ паприк корица= ваниль дрожж разрыхл крахмал бульон консерв тушенк чечевиц фасол нут= мед= меда= оливки= маслин rice= pasta= spaghetti noodle flour= sugar= salt= sauce ketchup mayo mustard spice oats= oatmeal cereal porridge honey= vinegar oil= lentil bean stock='],
+['fish','рыб лосос семг форел тунец тунц скумбр селед сельд треск минта хек= кревет краб кальмар мид икра= икры= шпрот сардин анчоус морепродукт fish salmon tuna= cod= trout shrimp prawn crab= mackerel sardine'],
+['meat','мяс говяд говяж свин баран курица= курицу= курицы= курин куриц курочк индейк индюш утка= утки= гусь= фарш котлет стейк филе= грудк грудинк крылыш крыль голен бедр= бедра= бедро= бекон ветчин колбас сосиск сардельк салями= сало= печень= шашлык паштет хамон прошутто буженин ребра= ребрышк meat= chicken beef= pork= lamb= turkey bacon ham= sausage salami mince= steak'],
+['dairy','молок молоч кефир ряженк йогурт сметан сливк сливочн творог творож творог сыр= сыра= сыры= сырок= сырки= сырн моцарел пармезан фета= брынз маасдам маскарпоне рикотт масло= масла= маргарин яйц= яйца= яйцо= яиц= простокваш снежок= milk cheese butter= yogurt yoghurt cream= egg= eggs= mozzarella cheddar kefir'],
+['bread','хлеб батон булк булоч булочк лаваш багет круассан тост тортил пита= сдоб слойк лепешк пирожк bread bun= buns= bagel baguette croissant toast tortilla roll= rolls='],
+['veg','картоф картош морков морковк лук= лука= чеснок чеснок капуст огур помидор томат перец= перца= перцы= баклаж кабач цукини тыкв свекл редис редьк репа= салат руккол шпинат укроп петруш кинз базилик зелень= зелени= брокколи спарж гриб= гриб шампиньон вешенк горох= горош кукуруз авокадо имбир артишок порей= фенхел potato carrot onion garlic cabbage cucumber tomato pepper= peppers= aubergine eggplant courgette zucchini pumpkin beetroot radish salad lettuce spinach broccoli cauliflower mushroom pea= peas= corn= sweetcorn avocado celery ginger= herbs= parsley dill= basil= asparagus leek'],
+['fruit','фрукт ягод яблок яблоч яблоки груш банан апельсин мандарин лимон лайм грейпфрут помело= киви= виноград персик нектарин абрикос слива= сливы= сливу= вишн черешн клубник малин голубик черник ежевик смородин крыжовн клюкв брусник арбуз дын ананас манго= гранат= гранаты= хурм инжир финик маракуй папай apple pear= pears= banana orange= oranges= mandarin clementine lemon= lemons= lime= limes= grapefruit kiwi grape peach nectarine apricot plum cherr strawberr raspberr blueberr blackberr watermelon melon pineapple mango pomegranate fig= figs= date= dates= berr fruit']
+].map(function(r){return[r[0],r[1].split(/\s+/).map(function(x){return x.split('+')})]});
+var memo={};
+function guess(name){var k=norm(name);if(memo['$'+k])return memo['$'+k];
+  var w=k.split(/[^a-zа-яіїєґ]+/),r='other';
+  function hit(p){return w.some(function(x){return x&&(p.slice(-1)==='='?x===p.slice(0,-1):x.indexOf(p)===0)})}
+  for(var i=0;i<RULES.length&&r==='other';i++)if(RULES[i][1].some(function(a){return a.every(hit)}))r=RULES[i][0];
+  return memo['$'+k]=r}
+function isCat(g){return CATS.some(function(c){return c[0]===g})}
+function catOf(i){return i.g||guess(i.n)}
+function catName(g){return CATS.filter(function(c){return c[0]===g})[0][1]}
+// делит список по разделам, пустые пропускает: fn(название раздела, элементы)
+function byCat(list,item,fn){CATS.forEach(function(c){var l=list.filter(function(x){return catOf(item(x))===c[0]});if(l.length)fn(c[1],l)})}
 
 /* ---- подсказки ---- */
 var found=[],on=-1;
@@ -182,7 +217,8 @@ function put(k){var c=null;state.cart.forEach(function(x){if(x.k===k)c=x});
   else{if(c)state.cart.splice(state.cart.indexOf(c),1);state.cart.unshift({k:k,q:1,d:false})}
   state.items[k].c++;save();
   $('name').value='';$('price').value='';auto=false;closeSug();
-  hint(state.items[k].n+(c&&!c.d?': теперь '+plain(c.q):' в корзине'));draw();$('cart').scrollTop=0;$('name').focus()}
+  hint(state.items[k].n+(c&&!c.d?': теперь '+plain(c.q):' в корзине, раздел «'+catName(catOf(state.items[k]))+'»'));draw();$('name').focus();
+  [].forEach.call(document.querySelectorAll('.row'),function(r){if(r.getAttribute('data-k')===k)r.scrollIntoView({block:'nearest'})})}
 
 /* ---- корзина ---- */
 function field(cls,val,label,fn){var i=el('input',cls);i.value=plain(val);i.inputMode='decimal';i.maxLength=10;i.setAttribute('aria-label',label);
@@ -191,9 +227,10 @@ function field(cls,val,label,fn){var i=el('input',cls);i.value=plain(val);i.inpu
 function draw(){var box=$('cart'),sum=0,left=0;box.textContent='';
   if(!state.cart.length){var e=el('div','empty');e.appendChild(el('b','','Корзина пустая'));
     e.appendChild(document.createTextNode(Object.keys(state.items).length?'Напиши первую букву, и продукт появится вместе с ценой.':'Впиши продукт и цену один раз. Потом хватит первой буквы, цена подставится сама.'));box.appendChild(e)}
-  var ul=el('ul','list');
-  state.cart.forEach(function(c){var it=state.items[c.k],s=cost(it,c);sum+=s;if(!c.d)left+=s;
-    var li=el('li','row'+(c.d?' done':''));
+  byCat(state.cart,function(c){return state.items[c.k]},function(title,part){
+  box.appendChild(el('h2','cat',title));var ul=el('ul','list');
+  part.forEach(function(c){var it=state.items[c.k],s=cost(it,c);sum+=s;if(!c.d)left+=s;
+    var li=el('li','row'+(c.d?' done':''));li.setAttribute('data-k',c.k);
     var ch=btn('chk','','Куплено: '+it.n,function(){c.d=!c.d;save();draw()});ch.setAttribute('aria-pressed',c.d);ch.appendChild(el('i'));
     li.appendChild(ch);li.appendChild(el('span','nm',it.n));var so=el('span','sum',money(s));li.appendChild(so);
     var r=el('div','ctl');
@@ -204,7 +241,7 @@ function draw(){var box=$('cart'),sum=0,left=0;box.textContent='';
     r.appendChild(field('p',it.p,'Цена: '+it.n,function(i){var v=num(i.value,2);if(v)it.p=v;save();soon()}));
     r.appendChild(btn('del','×','Убрать: '+it.n,function(){drop(c)}));
     li.appendChild(r);ul.appendChild(li)});
-  box.appendChild(ul);
+  box.appendChild(ul)});
   $('total').textContent=money(sum);
   var d=state.cart.filter(function(c){return c.d}).length;
   $('left').textContent=d?'Осталось купить на '+money(left):'Итого';
@@ -227,7 +264,7 @@ function send(text,what){
   copy(text,what)}
 function copy(text,what){var a=el('textarea');a.value=text;a.style.cssText='position:fixed;top:0;opacity:0';document.body.appendChild(a);a.select();
   var ok=false;try{ok=document.execCommand('copy')}catch(e){}a.remove();toast(ok?what:'Не получилось скопировать')}
-$('share').onclick=function(){var s=0;var l=state.cart.map(function(c){var i=state.items[c.k],v=cost(i,c);s+=v;return(c.d?'✓ ':'• ')+i.n+(c.q!==1?' × '+plain(c.q):'')+' = '+money(v)});
+$('share').onclick=function(){var s=0;var l=[];byCat(state.cart,function(c){return state.items[c.k]},function(title,part){l.push((l.length?'\n':'')+title);part.forEach(function(c){var i=state.items[c.k],v=cost(i,c);s+=v;l.push((c.d?'✓ ':'• ')+i.n+(c.q!==1?' × '+plain(c.q):'')+' = '+money(v))})});
   send(l.join('\n')+'\n\nИтого: '+money(s),'Список скопирован, вставь его в чат')};
 
 /* ---- мои цены ---- */
@@ -237,9 +274,12 @@ function show(b){$('base').hidden=!b;$('cart').hidden=b;$('foot').hidden=b;$('en
 window.goBack=function(){if($('base').hidden)return false;show(false);return true};
 function drawBase(){var b=$('base'),keys=Object.keys(state.items).sort(function(a,c){return a.localeCompare(c,'ru')});b.textContent='';
   if(!keys.length)b.appendChild(el('p','','Пока пусто. Продукты попадают сюда сами, когда добавляешь их в корзину.'));
-  keys.forEach(function(k){var i=state.items[k],r=el('div','base');r.appendChild(el('span','nm',i.n));
+  byCat(keys,function(k){return state.items[k]},function(title,part){b.appendChild(el('h2','cat',title));
+  part.forEach(function(k){var i=state.items[k],r=el('div','base'),nm=el('div','nmc');nm.appendChild(el('span','nm',i.n));
+    var g=el('select','mv');g.setAttribute('aria-label','Раздел: '+i.n);CATS.forEach(function(c){var o=el('option','',c[1]);o.value=c[0];o.selected=c[0]===catOf(i);g.appendChild(o)});
+    g.onchange=function(){i.g=g.value;save();drawBase();toast(i.n+' теперь в разделе «'+catName(i.g)+'»')};nm.appendChild(g);r.appendChild(nm);
     r.appendChild(field('',i.p,'Цена: '+i.n,function(f){var v=num(f.value,2);if(v)i.p=v;save();soon()}));
-    r.appendChild(btn('del','×','Забыть: '+i.n,function(){var t=undo(i.n+' удалено');delete state.items[k];state.cart=state.cart.filter(function(c){return c.k!==k});save();drawBase();t()}));b.appendChild(r)});
+    r.appendChild(btn('del','×','Забыть: '+i.n,function(){var t=undo(i.n+' удалено');delete state.items[k];state.cart=state.cart.filter(function(c){return c.k!==k});save();drawBase();t()}));b.appendChild(r)})});
   b.appendChild(el('h2','','Валюта'));
   var s=el('select');s.setAttribute('aria-label','Валюта');CURS.forEach(function(c){var o=el('option','',c);o.value=c;o.selected=c===state.cu;s.appendChild(o)});
   s.onchange=function(){state.cu=s.value;save()};b.appendChild(s);
